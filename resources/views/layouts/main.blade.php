@@ -1,3 +1,8 @@
+{{--
+    LAYOUT PRINCIPAL (Vista Blade)
+    Plantilla base del MVC: @yield('content') recibe el contenido de cada vista hija.
+    Usado por: dashboard, citas, doctores, pacientes, especialidades.
+--}}
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -31,10 +36,10 @@
 </head>
 <body>
 
-    @include('layouts.navbar')
+    @include('layouts.navbar') {{-- Menú según rol del usuario --}}
 
     <div class="container mt-4">
-        @yield('content')
+        @yield('content') {{-- Aquí se inserta cada vista del sistema --}}
     </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>

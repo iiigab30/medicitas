@@ -2,64 +2,105 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StorePacienteRequest;
+use App\Http\Requests\UpdatePacienteRequest;
 use App\Models\Paciente;
-use Illuminate\Http\Request;
+use App\Models\User;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\View\View;
 
+/**
+ * CONTROLADOR RESOURCE - Pacientes (solo admin)
+ * Gestiona el perfil clínico vinculado a usuarios con rol paciente.
+ */
 class PacienteController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
-    public function index()
+    public function index(): View
     {
-        //
+        $pacientes = Paciente::with('user')->get();
+
+        return view('pacientes.index', compact('pacientes'));
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
+    public function create(): View
     {
-        //
+        $usuarios = User::where('role', 'paciente')
+            ->whereDoesntHave('paciente')
+            ->orderBy('name')
+            ->get();
+
+        $modoPorDefecto = $usuarios->isEmpty() ? 'nuevo' : old('modo', 'nuevo');
+
+        return view('pacientes.create', compact('usuarios', 'modoPorDefecto'));
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request)
+    public function store(StorePacienteRequest $request): RedirectResponse
     {
-        //
+        $validated = $request->validated();
+
+        DB::transaction(function () use ($validated) {
+            if ($validated['modo'] === 'existente') {
+                $userId = $validated['user_id'];
+            } else {
+                $user = User::create([
+                    'name' => $validated['name'],
+                    'email' => $validated['email'],
+                    'password' => Hash::make($validated['password']),
+                    'role' => 'paciente',
+                ]);
+                $userId = $user->id;
+            }
+
+            Paciente::create([
+                'user_id' => $userId,
+                'telefono' => $validated['telefono'],
+                'direccion' => $validated['direccion'],
+                'fecha_nacimiento' => $validated['fecha_nacimiento'],
+            ]);
+        });
+
+        return redirect()
+            ->route('pacientes.index')
+            ->with('success', 'Paciente registrado correctamente.');
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(Paciente $paciente)
+    public function show(Paciente $paciente): View
     {
-        //
+        $paciente->load(['user', 'citas.doctor.user']);
+
+        return view('pacientes.show', compact('paciente'));
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(Paciente $paciente)
+    public function edit(Paciente $paciente): View
     {
-        //
+        return view('pacientes.edit', compact('paciente'));
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, Paciente $paciente)
+    public function update(UpdatePacienteRequest $request, Paciente $paciente): RedirectResponse
     {
-        //
+        $paciente->update($request->validated());
+
+        return redirect()
+            ->route('pacientes.index')
+            ->with('success', 'Paciente actualizado correctamente.');
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(Paciente $paciente)
+    public function destroy(Paciente $paciente): RedirectResponse
     {
-        //
+        DB::transaction(function () use ($paciente) {
+            $user = $paciente->user;
+
+            $paciente->delete();
+
+            if ($user) {
+                $user->delete();
+            }
+        });
+
+        return redirect()
+            ->route('pacientes.index')
+            ->with('success', 'Paciente eliminado correctamente.');
     }
 }

@@ -2,64 +2,67 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StoreEspecialidadRequest;
+use App\Http\Requests\UpdateEspecialidadRequest;
 use App\Models\Especialidad;
-use Illuminate\Http\Request;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\View\View;
 
+/**
+ * CONTROLADOR RESOURCE - Especialidades (solo admin)
+ * CRUD de catálogo con validación mediante Form Request.
+ */
 class EspecialidadController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
-    public function index()
+    public function index(): View
     {
-        //
+        // withCount: consulta Eloquent que cuenta doctores por especialidad
+        $especialidades = Especialidad::withCount('doctores')->get();
+
+        return view('especialidades.index', compact('especialidades'));
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
+    public function create(): View
     {
-        //
+        return view('especialidades.create');
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request)
+    public function store(StoreEspecialidadRequest $request): RedirectResponse
     {
-        //
+        Especialidad::create($request->validated());
+
+        return redirect()
+            ->route('especialidades.index')
+            ->with('success', 'Especialidad creada correctamente.');
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(Especialidad $especialidad)
+    public function show(Especialidad $especialidad): View
     {
-        //
+        $especialidad->load('doctores.user');
+
+        return view('especialidades.show', compact('especialidad'));
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(Especialidad $especialidad)
+    public function edit(Especialidad $especialidad): View
     {
-        //
+        return view('especialidades.edit', compact('especialidad'));
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, Especialidad $especialidad)
+    public function update(UpdateEspecialidadRequest $request, Especialidad $especialidad): RedirectResponse
     {
-        //
+        $especialidad->update($request->validated());
+
+        return redirect()
+            ->route('especialidades.index')
+            ->with('success', 'Especialidad actualizada correctamente.');
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(Especialidad $especialidad)
+    public function destroy(Especialidad $especialidad): RedirectResponse
     {
-        //
+        $especialidad->delete();
+
+        return redirect()
+            ->route('especialidades.index')
+            ->with('success', 'Especialidad eliminada correctamente.');
     }
 }
