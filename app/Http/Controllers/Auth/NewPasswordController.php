@@ -17,7 +17,7 @@ use Illuminate\View\View;
 class NewPasswordController extends Controller
 {
     /**
-     * Display the password reset view.
+     * Desplegar la vista de restablecimiento de contraseña.
      */
     public function create(Request $request): View
     {
@@ -25,7 +25,7 @@ class NewPasswordController extends Controller
     }
 
     /**
-     * Handle an incoming new password request.
+     * Gestionar una solicitud de restablecimiento de contraseña entrante.
      *
      * @throws ValidationException
      */
@@ -37,9 +37,13 @@ class NewPasswordController extends Controller
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
         ]);
 
-        // Here we will attempt to reset the user's password. If it is successful we
-        // will update the password on an actual user model and persist it to the
-        // database. Otherwise we will parse the error and return the response.
+        // aquí es donde realmente restableceremos la contraseña.
+        // El broker de contraseñas se encargará de validar el token y asegurarse 
+        // de que el correo electrónico coincida con el token. 
+        // Si todo es correcto, el callback se ejecutará y se le pasará el modelo de usuario 
+        // para que podamos actualizar la contraseña. Si el token no es válido, 
+        // o si algo más sale mal, no se ejecutará el callback y en su lugar se devolverá una respuesta de error.
+        
         $status = Password::reset(
             $request->only('email', 'password', 'password_confirmation', 'token'),
             function (User $user) use ($request) {
@@ -52,9 +56,9 @@ class NewPasswordController extends Controller
             }
         );
 
-        // If the password was successfully reset, we will redirect the user back to
-        // the application's home authenticated view. If there is an error we can
-        // redirect them back to where they came from with their error message.
+        // si el restablecimiento de contraseña fue exitoso, 
+        // redirigiremos al usuario a la página de inicio de sesión 
+        // con un mensaje de éxito.
         return $status == Password::PASSWORD_RESET
                     ? redirect()->route('login')->with('status', __($status))
                     : back()->withInput($request->only('email'))

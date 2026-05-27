@@ -8,7 +8,7 @@ use Illuminate\View\View;
 
 /**
  * CONTROLADOR - Dashboard
- * Combina Eloquent (scope forAuthUser) con Query Builder (DB::table) según requisitos de la rúbrica.
+ * Combina Eloquent (scope forAuthUser) con Query Builder (DB::table).
  */
 class DashboardController extends Controller
 {
